@@ -1,0 +1,24 @@
+# IRQ arrives while Fetch still needs the second word of SHL.
+.ORG 0
+100
+200
+.ORG 100
+LDM R1, 3
+SETC
+SHL R1, 0
+OUT R1
+JC 110
+JMP 1F0
+.ORG 110
+LDM R6, 600D
+OUT R6
+HLT
+.ORG 1F0
+LDM R6, BAD
+OUT R6
+HLT
+.ORG 200
+LDD R2, -1(R0)
+OUT R2
+ADD R5, R0, R0
+RTI
