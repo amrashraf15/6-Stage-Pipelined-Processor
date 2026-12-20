@@ -1,4 +1,7 @@
-# The driver sets processor_testbench before loading this file.
+# The driver sets processor_testbench before loading this file; default to processor_tb if loaded standalone.
+if {![info exists processor_testbench]} {
+    set processor_testbench processor_tb
+}
 set tb sim:/$processor_testbench
 set cpu $tb/dut
 add wave -label CLK $cpu/clk_input

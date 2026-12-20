@@ -12,10 +12,10 @@ entity unified_memory is
         address : in unsigned(11 downto 0);
         read_enable, write_enable : in std_logic;
         write_data : in std_logic_vector(31 downto 0);
-        read_data : out std_logic_vector(31 downto 0);
+        read_data : out std_logic_vector(31 downto 0) := (others => '0');
         fetch_address : in unsigned(11 downto 0);
         fetch_enable : in std_logic;
-        fetch_data : out std_logic_vector(31 downto 0)
+        fetch_data : out std_logic_vector(31 downto 0) := (others => '0')
     );
 end entity;
 

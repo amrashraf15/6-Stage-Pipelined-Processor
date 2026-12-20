@@ -12,8 +12,8 @@
 <rect x="45" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
 <text x="62" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">01   Fetch</text>
 <text x="62" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">PC + 1 or target</text>
-<text x="62" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Sample IN [31:0]</text>
-<text x="62" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read instruction</text>
+<text x="62" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read instruction</text>
+<text x="62" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Predict branch</text>
 <text x="62" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Pair with valid bit</text>
 <path d="M290 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
 <rect x="337" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
@@ -21,13 +21,13 @@
 <text x="354" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Decode 5-bit op</text>
 <text x="354" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read IDs + Rd</text>
 <text x="354" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Hold on load use</text>
-<text x="354" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Choose auxiliary</text>
+<text x="354" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Aux / sample IN</text>
 <path d="M582 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
 <rect x="629" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
 <text x="646" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">03   EX1</text>
 <text x="646" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">8 × 32 FF registers</text>
 <text x="646" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Forward A / B</text>
-<text x="646" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">ALU + shared shift</text>
+<text x="646" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">1-cycle ALU + barrel</text>
 <text x="646" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Update CCR / SP</text>
 <path d="M874 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
 <rect x="921" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
@@ -72,6 +72,6 @@
 <text x="917" y="828" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">IRQ drains both writes, saves PC on stack and saves CCR internally.</text>
 <text x="917" y="861" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">HLT holds state until reset. The clock continues to run.</text>
 <text x="55" y="944" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">Pipeline boundaries</text>
-<text x="55" y="986" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">IF/ID   RAM Q + valid + IN      |      ID/EX1   opcode + selectors + auxiliary      |      EX1/EX2   packet + address inputs + prediction</text>
-<text x="55" y="1025" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">EX2/MEM   packet + 12-bit address      |      MEM/WB   packet + RAM Q      |      PC and SP retain all 32 bits</text>
+<text x="55" y="986" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">IF/ID   RAM Q + valid      |      ID/EX1   opcode + IDs + aux / IN      |      EX1/EX2   value + act + addr inputs + pred</text>
+<text x="55" y="1025" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">EX2/MEM   value + act + 12-bit address      |      MEM/WB   value + act + RAM Q      |      PC and SP retain all 32 bits</text>
 </svg>

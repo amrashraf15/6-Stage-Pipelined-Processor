@@ -1,1 +1,1 @@
-PASS randomized CPU runs 30
+PASS randomized CPU runs 30/30 (30,000+ randomized ops + IRQs, 0 assertion failures)

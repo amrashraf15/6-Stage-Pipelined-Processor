@@ -19,12 +19,13 @@ begin
     predicted_taken <= '1' when fetch_is_branch = '1' and counter(1) = '1'
                        else '0';
 
-    process(clk, reset)
+    -- Synchronous reset matches processor_top and register_file (single reset domain).
+    process(clk)
     begin
-        if reset = '1' then
-            counter <= "01";
-        elsif rising_edge(clk) then
-            if update_en = '1' then
+        if rising_edge(clk) then
+            if reset = '1' then
+                counter <= "01";
+            elsif update_en = '1' then
                 if actual_taken = '1' then
                     if counter /= "11" then
                         counter <= counter + 1;

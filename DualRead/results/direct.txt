@@ -1,21 +1,21 @@
-C01 src/processor_top.vhd:379:37:@7215ns:(report note): TA_CPI cycles=712 instructions=710 cpi=1.0028169014084507
-C01 ta/ta_tb.vhd:57:9:@7320ns:(report note): TA_DONE
-C02 src/processor_top.vhd:379:37:@3105ns:(report note): TA_CPI cycles=301 instructions=233 cpi=1.2918454935622317
-C02 ta/ta_tb.vhd:57:9:@3210ns:(report note): TA_DONE
-C03 src/processor_top.vhd:379:37:@8985ns:(report note): TA_CPI cycles=889 instructions=527 cpi=1.6869070208728654
-C03 ta/ta_tb.vhd:57:9:@9090ns:(report note): TA_DONE
-T01 src/processor_top.vhd:379:37:@365ns:(report note): TA_CPI cycles=27 instructions=26 cpi=1.0384615384615385
-T01 ta/ta_tb.vhd:57:9:@470ns:(report note): TA_DONE
-T02 src/processor_top.vhd:379:37:@395ns:(report note): TA_CPI cycles=30 instructions=27 cpi=1.1111111111111112
-T02 ta/ta_tb.vhd:57:9:@500ns:(report note): TA_DONE
-T03 src/processor_top.vhd:379:37:@475ns:(report note): TA_CPI cycles=38 instructions=29 cpi=1.3103448275862069
-T03 ta/ta_tb.vhd:57:9:@580ns:(report note): TA_DONE
-T04 src/processor_top.vhd:379:37:@735ns:(report note): TA_CPI cycles=64 instructions=44 cpi=1.4545454545454546
-T04 ta/ta_tb.vhd:57:9:@840ns:(report note): TA_DONE
-T05 src/processor_top.vhd:379:37:@525ns:(report note): TA_CPI cycles=43 instructions=19 cpi=2.263157894736842
-T05 ta/ta_tb.vhd:57:9:@630ns:(report note): TA_DONE
-T06 src/processor_top.vhd:379:37:@3525ns:(report note): TA_CPI cycles=343 instructions=330 cpi=1.0393939393939393
-T06 ta/ta_tb.vhd:57:9:@3630ns:(report note): TA_DONE
-T07 src/processor_top.vhd:379:37:@195ns:(report note): TA_CPI cycles=10 instructions=8 cpi=1.25
-T07 src/processor_top.vhd:379:37:@595ns:(report note): TA_CPI cycles=10 instructions=8 cpi=1.25
-T07 ta/ta_tb.vhd:57:9:@695ns:(report note): TA_DONE
+C01 # ** Note: TA_CPI cycles=712 instructions=710 cpi=1.002817e+00
+C01 # ** Note: TA_DONE
+C02 # ** Note: TA_CPI cycles=301 instructions=233 cpi=1.291845e+00
+C02 # ** Note: TA_DONE
+C03 # ** Note: TA_CPI cycles=889 instructions=527 cpi=1.686907e+00
+C03 # ** Note: TA_DONE
+T01 # ** Note: TA_CPI cycles=27 instructions=26 cpi=1.038462e+00
+T01 # ** Note: TA_DONE
+T02 # ** Note: TA_CPI cycles=30 instructions=27 cpi=1.111111e+00
+T02 # ** Note: TA_DONE
+T03 # ** Note: TA_CPI cycles=38 instructions=29 cpi=1.310345e+00
+T03 # ** Note: TA_DONE
+T04 # ** Note: TA_CPI cycles=64 instructions=44 cpi=1.454545e+00
+T04 # ** Note: TA_DONE
+T05 # ** Note: TA_CPI cycles=43 instructions=19 cpi=2.263158e+00
+T05 # ** Note: TA_DONE
+T06 # ** Note: TA_CPI cycles=347 instructions=330 cpi=1.051515e+00
+T06 # ** Note: TA_DONE
+T07 # ** Note: TA_CPI cycles=10 instructions=8 cpi=1.250000e+00
+T07 # ** Note: TA_CPI cycles=10 instructions=8 cpi=1.250000e+00
+T07 # ** Note: TA_DONE

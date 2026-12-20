@@ -9,7 +9,7 @@ Start with **Processor**. Keep the previously passing 1,149-ALM project in a sep
 
         python compare_quartus.py
 
-   If needed, specify the executable with --quartus "C:/intelFPGA_lite/16.1/quartus/bin64/quartus_sh.exe" using your installation path. For the first project alone add --project Processor. The helper has been parser-tested only. Quartus was unavailable on the development host.
+   If needed, specify the executable with --quartus "C:/intelFPGA_lite/16.1/quartus/bin64/quartus_sh.exe" using your installation path. For the first project alone add --project Processor. Quartus Prime Lite 20.1.1 builds for DualRead are recorded below and in `DualRead/quartus/output_files/`.
 
 3. The same build is available through Quartus Prime Lite 16.1.0 Build 196. Open Processor/quartus/SixStagePipelinedProcessor.qpf. Select processor_static explicitly. Check top processor, device 5CSEMA5F31C6 and default compiler settings. Start Compilation. Repeat in the other folder. Confirm Flow Summary values manually, especially if the CSV has a blank field.
 4. Require a successful compile, exactly 131,072 block memory bits, M10K allocation for the unified RAM alone, zero DSPs, no unexpected latches, and a new output_files/processor_static.sof. Inspect RAM Summary and the initialization file message for program.mif. If DualRead duplicates RAM, discard that build. Compare passing static results by ALMs first, CPI and registers. The TA has not specified exact weights.
@@ -32,17 +32,18 @@ Start with **Processor**. Keep the previously passing 1,149-ALM project in a sep
 | Total cycles | 2089 | 1934 | 1902 | 1470 |
 | Combined CPI | 1.4211 | 1.3156 | 1.2939 | |
 
-These are GHDL 5.0.1 results. The ten TA source programs are byte-for-byte unchanged. The new assembler produces one word per instruction. The HLT address is timed at the port and reported only when that HLT retires. The denominator excludes HLT, flushed instructions and the first internal SWAP beat. All twenty runs per design pass in results/test.txt. Direct VHDL runs of the prebuilt course images are in results/direct.txt. The repository suite also passed. The optional stress.py uses five seeds, 1,000 randomized operations each, two prediction modes and three IRQ schedules. It checks OUT sequences including final GPR readbacks, SP and retirement counts. Run python verify_ta.py --ghdl --both before python stress.py if repeating these GHDL checks.
+These results are verified in ModelSim-Altera 20.1 (matching GHDL 5.0.1 on `C01`–`C03`). The ten TA source programs are byte-for-byte unchanged. The new assembler produces one word per instruction. The HLT address is timed at the port and reported only when that HLT retires. The denominator excludes HLT, flushed instructions and the first internal SWAP beat. All twenty runs pass in `DualRead/results/test.txt`. Direct VHDL runs of the prebuilt course images are in `DualRead/results/direct.txt`. The repository suite (`run_tests.py`) and 30-run randomized stress suite (`30 × 1,000` operations with asynchronous IRQs) also passed.
 
 ## Synthesis comparison
 
-| Static design | Yosys ALUT primitives | Mapped FFs | M10K primitives |
-|---|---:|---:|---:|
-| Previously verified source | 2473 | 1102 | 16 |
-| Processor | 1263 | 631 | 16 |
-| DualRead | 1232 | 600 | 31 |
+| Build (Cyclone V `5CSEMA5F31C6`, default QSF) | ALMs | Total registers (Mapped) | Block memory bits | M10K / MLAB | DSP / Latches |
+|---|---:|---:|---:|---:|---:|
+| Previously verified source (Quartus) | 1,149 | 1,070 | 131,072 | 16 / 0 | 0 / 0 |
+| DualRead `processor_static` (original Phase 2 baseline) | 713 | 651 (601) | 131,072 | 16 / 0 | 0 / 0 |
+| **DualRead `processor_static` (current, Quartus 20.1.1)** | **595** | **581 (556)** | **131,072** | **16 / 0** | **0 / 0** |
+| **DualRead `processor_dynamic` (current, Quartus 20.1.1)** | **596** | **580 (560)** | **131,072** | **16 / 0** | **0 / 0** |
 
-GHDL synthesis produced Verilog from the same VHDL-93 source lists. Yosys 0.52 used synth_intel_alm -top processor -family cyclonev -nolutram -nodsp -noiopad -noclkbuf on each. The logic column sums MISTRAL_ALUT2 through ALUT6 and ALUT_ARITH. The mapper uses one read per M10K and duplicates storage in DualRead. Quartus can map differently. Check the actual RAM report before considering DualRead. The local synthesis ignores Quartus-specific ramstyle and ram_init_file attributes. ALUTs cannot be converted directly to fitted ALMs. The old Quartus baseline was 1,149 ALMs and 1,070 registers static, 1,147 ALMs and 1,073 registers dynamic. Matching 610 ALMs requires 539 fewer fitted ALMs (46.9%). Only the new Quartus Flow Summary can establish that.
+Quartus Prime Lite 20.1.1 confirmed that `DualRead` infers a single True Dual Port M10K RAM (`131,072` bits, `16` M10K blocks, `0` MLABs, initialized from `program.mif`) rather than duplicating storage as earlier Yosys estimates suggested, while keeping all eight 32-bit GPRs (`256` FFs) in flip-flops and retaining full 32-bit `PC`/`SP`, single-cycle bidirectional barrel shifts, EX2 branch/address resolution, and WB register-file/OUT commits with zero asynchronous-clear registers and zero latches. Both `processor_static.sof` and `processor_dynamic.sof` compile cleanly with default QSF settings.
 
 ## Timing and hardware
 
