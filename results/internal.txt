@@ -1,0 +1,14 @@
+Assembler PASS (29 encodings, invalid input, all .mem files and the Quartus .mif)
+Program      Dynamic  Cycles  Retired      CPI
+core         false       149       86   1.7326
+interrupt    false        54       29   1.8621
+irq_shift    false        37       12   3.0833
+demo         false        21       11   1.9091
+hazards      false        55       36   1.5278
+throughput   false        20       14   1.4286
+core         true        133       86   1.5465
+interrupt    true         56       29   1.9310
+irq_shift    true         37       12   3.0833
+demo         true         21       11   1.9091
+hazards      true         59       36   1.6389
+throughput   true         20       14   1.4286

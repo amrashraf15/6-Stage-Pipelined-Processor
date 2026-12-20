@@ -1,0 +1,3 @@
+C01 HLT address 0x300 with read enabled at 7155 ns. (7155 - 35) / 10 = 712 cycles.
+C02 HLT address 0x300 with read enabled at 3045 ns. (3045 - 35) / 10 = 301 cycles.
+C03 HLT address 0x300 with read enabled at 8925 ns. (8925 - 35) / 10 = 889 cycles.

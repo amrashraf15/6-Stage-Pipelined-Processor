@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1080" viewBox="0 0 1800 1080"><rect width="1800" height="1080" fill="#f6f8fb"/>
+<defs><marker id="m255bac" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="#255bac"/></marker></defs>
+<defs><marker id="m007661" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="#007661"/></marker></defs>
+<defs><marker id="ma74921" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6Z" fill="#a74921"/></marker></defs>
+<text x="50" y="50" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="20">CMPS 301     /     PHASE 2     /     DUAL READ    /    OPTIMIZED</text>
+<text x="50" y="108" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="44">Six-stage processor datapath</text>
+<text x="1270" y="99" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="23">32-bit words   •   12-bit RAM address</text>
+<path d="M 1015 270 V 169 H 125 V 270" stroke="#a74921" fill="none" stroke-width="3" marker-end="url(#ma74921)"/>
+<text x="310" y="155" fill="#a74921" font-family="DejaVu Sans" font-weight="700" font-size="19">EX2 correction   •   alternate PC [31:0] + flush</text>
+<path d="M 430 270 V 226 H 202 V 270" stroke="#007661" fill="none" stroke-width="3" marker-end="url(#m007661)"/>
+<text x="455" y="231" fill="#007661" font-family="DejaVu Sans" font-weight="400" font-size="18">The fetched instruction selects the predicted address. Conditional prediction defaults to fall-through.</text>
+<rect x="45" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="62" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">01   Fetch</text>
+<text x="62" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">PC + fetch enable</text>
+<text x="62" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Sample IN [31:0]</text>
+<text x="62" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read instruction</text>
+<text x="62" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Pair with valid bit</text>
+<path d="M290 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="337" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="354" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">02   Decode</text>
+<text x="354" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Decode 5-bit op</text>
+<text x="354" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read IDs + Rd</text>
+<text x="354" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Hold on load use</text>
+<text x="354" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Choose auxiliary</text>
+<path d="M582 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="629" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="646" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">03   EX1</text>
+<text x="646" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">2 banks of 4 GPRs</text>
+<text x="646" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Forward A / B / aux</text>
+<text x="646" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">ALU + shared shift</text>
+<text x="646" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Update CCR / SP</text>
+<path d="M874 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="921" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="938" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">04   EX2</text>
+<text x="938" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Resolve JZ/JN/JC</text>
+<text x="938" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Clear taken flag</text>
+<text x="938" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">12-bit base + offset</text>
+<text x="938" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Squash wrong path</text>
+<path d="M1166 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="1213" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="1230" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">05   MEM</text>
+<text x="1230" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Access stack / data</text>
+<text x="1230" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Address [11:0]</text>
+<text x="1230" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Store data [31:0]</text>
+<text x="1230" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Read with tag</text>
+<path d="M1458 390 h47" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="1505" y="270" width="245" height="235" rx="10" fill="white" stroke="#b9cadb" stroke-width="2"/>
+<text x="1522" y="314" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">06   WB</text>
+<text x="1522" y="360" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">RAM Q or result</text>
+<text x="1522" y="397" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Single GPR write</text>
+<text x="1522" y="434" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Latch OUT [31:0]</text>
+<text x="1522" y="471" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">RET / RTI / HLT</text>
+<path d="M1010 505 V548 H750 V505" stroke="#007661" fill="none" stroke-width="3" marker-end="url(#m007661)"/>
+<text x="1018" y="542" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="15">EX2</text>
+<path d="M1310 505 V590 H792 V505" stroke="#007661" fill="none" stroke-width="3" marker-end="url(#m007661)"/>
+<text x="1318" y="584" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="15">MEM</text>
+<path d="M1620 505 V632 H834 V505" stroke="#007661" fill="none" stroke-width="3" marker-end="url(#m007661)"/>
+<text x="1628" y="626" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="15">WB</text>
+<text x="64" y="574" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="24">Newest matching producer wins</text>
+<text x="64" y="607" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="18">A 3-bit destination tag selects one 32-bit result per producer.</text>
+<path d="M105 505 V535 H24 V789 H55" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<path d="M1425 505 V673 H720 V716" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<path d="M812 716 V696 H1770 V399 H1750" stroke="#255bac" fill="none" stroke-width="3" marker-end="url(#m255bac)"/>
+<rect x="55" y="716" width="787" height="165" rx="10" fill="#e8f0fe" stroke="#89a6d4" stroke-width="2"/>
+<text x="76" y="754" fill="#255bac" font-family="DejaVu Sans" font-weight="700" font-size="24">Unified RAM    /    4,096 × 32    /    M10K</text>
+<text x="76" y="793" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">Fetch has its own read port. Port B handles data and vectors.</text>
+<text x="76" y="828" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">A same-address write defers the fetch. Both ports share one image.</text>
+<text x="76" y="861" fill="#255bac" font-family="DejaVu Sans" font-weight="700" font-size="18">Instruction Q → Decode     •     Data Q → WB or next PC</text>
+<rect x="895" y="716" width="845" height="165" rx="10" fill="#e7f6f0" stroke="#95c5b7" stroke-width="2"/>
+<text x="917" y="754" fill="#007661" font-family="DejaVu Sans" font-weight="700" font-size="24">Control and state</text>
+<text x="917" y="793" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">SWAP rereads Ra and skips its own first write. It retires once.</text>
+<text x="917" y="828" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">IRQ drains the pipeline and reuses INT to push the saved PC.</text>
+<text x="917" y="861" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">HLT holds state until reset. The clock continues to run.</text>
+<text x="55" y="944" fill="#112c45" font-family="DejaVu Sans" font-weight="700" font-size="24">Pipeline boundaries</text>
+<text x="55" y="986" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">IF/ID   RAM Q + valid + IN      |      ID/EX1   opcode + selectors + auxiliary      |      EX1/EX2   packet + address inputs + prediction</text>
+<text x="55" y="1025" fill="#112c45" font-family="DejaVu Sans" font-weight="400" font-size="19">EX2/MEM   packet + 12-bit address      |      MEM/WB   packet + RAM Q      |      PC and SP retain all 32 bits</text>
+</svg>

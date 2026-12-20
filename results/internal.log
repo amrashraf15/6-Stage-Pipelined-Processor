@@ -1,0 +1,76 @@
+
+CASE ram -
+testbench/memory_tb.vhd:39:9:@36ns:(report note): PASS memory_tb
+simulation finished @36ns
+
+CASE core false
+src/processor_top.vhd:390:37:@1495ns:(report note): TA_CPI cycles=142 instructions=85 cpi=1.6705882352941177
+src/processor_top.vhd:394:33:@1495ns:(report note): INTERNAL PERF cycles=149 retired=86 cpi=1.7325581395348837 load_stalls=8 data_port_cycles=12 redirects=12
+testbench/core_tb.vhd:61:9:@1805ns:(report note): PASS core_tb
+simulation finished @1805ns
+
+CASE interrupt false
+src/processor_top.vhd:390:37:@545ns:(report note): TA_CPI cycles=47 instructions=28 cpi=1.6785714285714286
+src/processor_top.vhd:394:33:@545ns:(report note): INTERNAL PERF cycles=54 retired=29 cpi=1.8620689655172413 load_stalls=2 data_port_cycles=3 redirects=2
+testbench/interrupt_tb.vhd:46:9:@545ns:(report note): PASS interrupt_tb
+simulation finished @545ns
+
+CASE irq_shift false
+src/processor_top.vhd:390:37:@375ns:(report note): TA_CPI cycles=30 instructions=11 cpi=2.727272727272727
+src/processor_top.vhd:394:33:@375ns:(report note): INTERNAL PERF cycles=37 retired=12 cpi=3.0833333333333335 load_stalls=2 data_port_cycles=3 redirects=1
+testbench/irq_shift_tb.vhd:49:9:@375ns:(report note): PASS irq_shift_tb
+simulation finished @375ns
+
+CASE demo false
+src/processor_top.vhd:390:37:@215ns:(report note): TA_CPI cycles=14 instructions=10 cpi=1.4
+src/processor_top.vhd:394:33:@215ns:(report note): INTERNAL PERF cycles=21 retired=11 cpi=1.9090909090909092 load_stalls=2 data_port_cycles=2 redirects=1
+testbench/processor_tb.vhd:40:13:@215ns:(report note): PASS processor_tb OUT=00000005
+simulation finished @215ns
+
+CASE hazards false
+src/processor_top.vhd:390:37:@555ns:(report note): TA_CPI cycles=48 instructions=35 cpi=1.3714285714285714
+src/processor_top.vhd:394:33:@555ns:(report note): INTERNAL PERF cycles=55 retired=36 cpi=1.5277777777777777 load_stalls=6 data_port_cycles=6 redirects=3
+testbench/processor_tb.vhd:40:13:@555ns:(report note): PASS processor_tb OUT=000000E8
+simulation finished @555ns
+
+CASE throughput false
+src/processor_top.vhd:390:37:@205ns:(report note): TA_CPI cycles=13 instructions=13 cpi=1.0
+src/processor_top.vhd:394:33:@205ns:(report note): INTERNAL PERF cycles=20 retired=14 cpi=1.4285714285714286 load_stalls=0 data_port_cycles=0 redirects=0
+testbench/processor_tb.vhd:40:13:@205ns:(report note): PASS processor_tb OUT=00000008
+simulation finished @205ns
+
+CASE core true
+src/processor_top.vhd:390:37:@1335ns:(report note): TA_CPI cycles=126 instructions=85 cpi=1.4823529411764707
+src/processor_top.vhd:394:33:@1335ns:(report note): INTERNAL PERF cycles=133 retired=86 cpi=1.5465116279069768 load_stalls=8 data_port_cycles=12 redirects=4
+testbench/core_tb.vhd:61:9:@1645ns:(report note): PASS core_tb
+simulation finished @1645ns
+
+CASE interrupt true
+src/processor_top.vhd:390:37:@565ns:(report note): TA_CPI cycles=49 instructions=28 cpi=1.75
+src/processor_top.vhd:394:33:@565ns:(report note): INTERNAL PERF cycles=56 retired=29 cpi=1.9310344827586208 load_stalls=2 data_port_cycles=3 redirects=3
+testbench/interrupt_tb.vhd:46:9:@565ns:(report note): PASS interrupt_tb
+simulation finished @565ns
+
+CASE irq_shift true
+src/processor_top.vhd:390:37:@375ns:(report note): TA_CPI cycles=30 instructions=11 cpi=2.727272727272727
+src/processor_top.vhd:394:33:@375ns:(report note): INTERNAL PERF cycles=37 retired=12 cpi=3.0833333333333335 load_stalls=2 data_port_cycles=3 redirects=1
+testbench/irq_shift_tb.vhd:49:9:@375ns:(report note): PASS irq_shift_tb
+simulation finished @375ns
+
+CASE demo true
+src/processor_top.vhd:390:37:@215ns:(report note): TA_CPI cycles=14 instructions=10 cpi=1.4
+src/processor_top.vhd:394:33:@215ns:(report note): INTERNAL PERF cycles=21 retired=11 cpi=1.9090909090909092 load_stalls=2 data_port_cycles=2 redirects=1
+testbench/processor_tb.vhd:40:13:@215ns:(report note): PASS processor_tb OUT=00000005
+simulation finished @215ns
+
+CASE hazards true
+src/processor_top.vhd:390:37:@595ns:(report note): TA_CPI cycles=52 instructions=35 cpi=1.4857142857142858
+src/processor_top.vhd:394:33:@595ns:(report note): INTERNAL PERF cycles=59 retired=36 cpi=1.6388888888888888 load_stalls=6 data_port_cycles=6 redirects=5
+testbench/processor_tb.vhd:40:13:@595ns:(report note): PASS processor_tb OUT=000000E8
+simulation finished @595ns
+
+CASE throughput true
+src/processor_top.vhd:390:37:@205ns:(report note): TA_CPI cycles=13 instructions=13 cpi=1.0
+src/processor_top.vhd:394:33:@205ns:(report note): INTERNAL PERF cycles=20 retired=14 cpi=1.4285714285714286 load_stalls=0 data_port_cycles=0 redirects=0
+testbench/processor_tb.vhd:40:13:@205ns:(report note): PASS processor_tb OUT=00000008
+simulation finished @205ns

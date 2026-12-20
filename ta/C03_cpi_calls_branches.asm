@@ -1,0 +1,39 @@
+# Expected final state:
+#   R0..R7 = 00000000 00000001 0000035C 000000A0 00000001 00000000 00000000 00000000
+#   Z N C  = 0 0 0      SP = 00000FFF
+#   OUT.PORT sequence = 0000035C, 000000A0
+#   Instructions executed before the final HLT = 527
+.org 0
+10
+.org 10
+LDM R0, 28
+LDM R1, 1
+LDM R2, 0
+LDM R3, 0
+JMP 80
+.org 80
+CALL 200
+AND R4, R0, R1
+JZ 100
+IADD R3, R3, 3
+JMP 120
+.org 100
+IADD R3, R3, 5
+JMP 120
+.org 120
+SUB R0, R0, R1
+JZ 140
+JMP 80
+.org 140
+OUT R2
+OUT R3
+JMP 300
+.org 200
+ADD R2, R2, R0
+CALL 240
+RET
+.org 240
+ADD R2, R2, R1
+RET
+.org 300
+HLT
