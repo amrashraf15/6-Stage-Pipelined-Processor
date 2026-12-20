@@ -17,19 +17,20 @@ end register_file;
 architecture structure of register_file is
 
     type reg_array is array (0 to M-1) of std_logic_vector(N-1 downto 0);
-    signal q_regs : reg_array;  -- the actual registers
+    signal q_regs : reg_array := (others => (others => '0'));
 
 begin
 
-    -- instantiate D flip-flops for each register
+    -- Synchronous reset unifies reset domain with processor_top and eliminates
+    -- the dedicated global async-clear network across all 256 GPR flip-flops.
     gen_regs: for i in 0 to M-1 generate
     begin
-        process(clk, rst)
+        process(clk)
         begin
-            if rst = '1' then
-                q_regs(i) <= (others => '0');
-            elsif rising_edge(clk) then
-                if wenable1 = '1' and to_integer(unsigned(writeaddress1)) = i then
+            if rising_edge(clk) then
+                if rst = '1' then
+                    q_regs(i) <= (others => '0');
+                elsif wenable1 = '1' and to_integer(unsigned(writeaddress1)) = i then
                     q_regs(i) <= writeport1;
                 end if;
             end if;
