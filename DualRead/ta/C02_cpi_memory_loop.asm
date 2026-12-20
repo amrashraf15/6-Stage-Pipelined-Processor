@@ -1,0 +1,40 @@
+# Expected final state:
+#   R0..R7 = 00000610 00000001 00000000 00000088 00000001 00000088 00000089 00000000
+#   Z N C  = 0 0 0      SP = 00000FFF
+#   OUT.PORT sequence = 00000088, 00000089
+#   Memory = M[600]=10, M[601]=F, M[602]=E, M[603]=D, M[604]=C, M[605]=B, M[606]=A, M[607]=9, M[608]=8, M[609]=7, M[60A]=6, M[60B]=5, M[60C]=4, M[60D]=3, M[60E]=2, M[60F]=1
+#   Instructions executed before the final HLT = 233
+.org 0
+10
+.org 10
+LDM R0, 600
+LDM R1, 1
+LDM R2, 10
+JMP 80
+.org 80
+STD R2, 0(R0)
+IADD R0, R0, 1
+SUB R2, R2, R1
+JZ 100
+JMP 80
+.org 100
+LDM R0, 600
+LDM R2, 10
+LDM R3, 0
+JMP 180
+.org 180
+LDD R4, 0(R0)
+ADD R3, R3, R4
+IADD R0, R0, 1
+PUSH R3
+POP R5
+ADD R6, R5, R4
+SUB R2, R2, R1
+JZ 200
+JMP 180
+.org 200
+OUT R3
+OUT R6
+JMP 300
+.org 300
+HLT

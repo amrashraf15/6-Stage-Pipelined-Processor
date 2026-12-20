@@ -1,0 +1,26 @@
+
+
+   Number of wires:               1436
+   Number of wire bits:           7260
+   Number of public wires:        1436
+   Number of public wire bits:    7260
+   Number of ports:                  6
+   Number of port bits:             68
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               3607
+     $scopeinfo                      3
+     MISTRAL_ALUT2                 413
+     MISTRAL_ALUT3                 521
+     MISTRAL_ALUT4                 515
+     MISTRAL_ALUT5                 575
+     MISTRAL_ALUT6                 243
+     MISTRAL_ALUT_ARITH            206
+     MISTRAL_FF                   1102
+     MISTRAL_M10K                   16
+     MISTRAL_NOT                    13
+
+End of script. Logfile hash: 28eb49e6d2, CPU: user 4.35s system 0.17s, MEM: 117.83 MB peak
+Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)
+Time spent: 36% 1x abc9_exe (2 sec), 11% 25x opt_clean (0 sec), ...

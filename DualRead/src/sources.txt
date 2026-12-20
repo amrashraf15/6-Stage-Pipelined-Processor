@@ -1,0 +1,6 @@
+src/control/control_unit.vhd
+src/components/alu.vhd
+src/components/register_file.vhd
+src/memory/unified_memory.vhd
+src/control/branch_predictor.vhd
+src/processor_top.vhd

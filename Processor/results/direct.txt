@@ -1,0 +1,21 @@
+C01 src/processor_top.vhd:393:37:@7215ns:(report note): TA_CPI cycles=712 instructions=710 cpi=1.0028169014084507
+C01 ta/ta_tb.vhd:57:9:@7320ns:(report note): TA_DONE
+C02 src/processor_top.vhd:393:37:@3425ns:(report note): TA_CPI cycles=333 instructions=233 cpi=1.4291845493562232
+C02 ta/ta_tb.vhd:57:9:@3530ns:(report note): TA_DONE
+C03 src/processor_top.vhd:393:37:@8985ns:(report note): TA_CPI cycles=889 instructions=527 cpi=1.6869070208728654
+C03 ta/ta_tb.vhd:57:9:@9090ns:(report note): TA_DONE
+T01 src/processor_top.vhd:393:37:@365ns:(report note): TA_CPI cycles=27 instructions=26 cpi=1.0384615384615385
+T01 ta/ta_tb.vhd:57:9:@470ns:(report note): TA_DONE
+T02 src/processor_top.vhd:393:37:@405ns:(report note): TA_CPI cycles=31 instructions=27 cpi=1.1481481481481481
+T02 ta/ta_tb.vhd:57:9:@510ns:(report note): TA_DONE
+T03 src/processor_top.vhd:393:37:@555ns:(report note): TA_CPI cycles=46 instructions=29 cpi=1.5862068965517242
+T03 ta/ta_tb.vhd:57:9:@660ns:(report note): TA_DONE
+T04 src/processor_top.vhd:393:37:@735ns:(report note): TA_CPI cycles=64 instructions=44 cpi=1.4545454545454546
+T04 ta/ta_tb.vhd:57:9:@840ns:(report note): TA_DONE
+T05 src/processor_top.vhd:393:37:@525ns:(report note): TA_CPI cycles=43 instructions=19 cpi=2.263157894736842
+T05 ta/ta_tb.vhd:57:9:@630ns:(report note): TA_DONE
+T06 src/processor_top.vhd:393:37:@3525ns:(report note): TA_CPI cycles=343 instructions=330 cpi=1.0393939393939393
+T06 ta/ta_tb.vhd:57:9:@3630ns:(report note): TA_DONE
+T07 src/processor_top.vhd:393:37:@195ns:(report note): TA_CPI cycles=10 instructions=8 cpi=1.25
+T07 src/processor_top.vhd:393:37:@595ns:(report note): TA_CPI cycles=10 instructions=8 cpi=1.25
+T07 ta/ta_tb.vhd:57:9:@695ns:(report note): TA_DONE

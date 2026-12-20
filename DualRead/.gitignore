@@ -1,0 +1,9 @@
+__pycache__/
+/work/
+/modelsim.ini
+/transcript
+/*.wlf
+/quartus/db/
+/quartus/incremental_db/
+/quartus/output_files/
+/ta_work/

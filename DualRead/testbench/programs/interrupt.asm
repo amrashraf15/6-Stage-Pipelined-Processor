@@ -1,0 +1,50 @@
+.ORG 0
+100
+200
+
+.ORG 100
+LDM R0, 0
+LDM R1, 3
+LDM R2, 1111
+OUT R2
+NOP
+NOP
+NOP
+NOP
+NOP
+NOP
+SETC
+JC 120
+LDM R2, BAD
+OUT R2
+HLT
+
+.ORG 120
+JC 140
+JZ 140
+INC R1
+OUT R1
+JC 140
+CMP R0, R0
+JZ 130
+JMP 140
+
+.ORG 130
+LDM R2, 600D
+OUT R2
+HLT
+
+.ORG 140
+LDM R2, BAD
+OUT R2
+HLT
+
+.ORG 200
+# Verify the interrupt writes the precise continuation to the top of the stack.
+LDD R3, -1(R0)
+OUT R3
+LDM R2, 2000
+OUT R2
+NOT R0
+CMP R0, R0
+RTI

@@ -1,0 +1,27 @@
+
+=== processor ===
+
+   Number of wires:                867
+   Number of wire bits:           3690
+   Number of public wires:         867
+   Number of public wire bits:    3690
+   Number of ports:                  6
+   Number of port bits:             68
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               1914
+     $scopeinfo                      3
+     MISTRAL_ALUT2                  79
+     MISTRAL_ALUT3                 205
+     MISTRAL_ALUT4                 265
+     MISTRAL_ALUT5                 380
+     MISTRAL_ALUT6                 244
+     MISTRAL_ALUT_ARITH             90
+     MISTRAL_FF                    631
+     MISTRAL_M10K                   16
+     MISTRAL_NOT                     1
+
+End of script. Logfile hash: 1497587616, CPU: user 2.47s system 0.19s, MEM: 96.44 MB peak
+Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)
+Time spent: 48% 1x abc9_exe (2 sec), 9% 12x techmap (0 sec), ...

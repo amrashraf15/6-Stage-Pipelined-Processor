@@ -1,0 +1,9 @@
+src/memory/unified_memory.vhd:54:15:warning: unhandled attribute "ram_init_file" [-Wunhandled-attribute]
+    attribute ram_init_file of memory : signal is "program.mif";
+              ^
+src/memory/unified_memory.vhd:52:15:warning: unhandled attribute "ramstyle" [-Wunhandled-attribute]
+    attribute ramstyle of memory : signal is "M10K, no_rw_check";
+              ^
+src/memory/unified_memory.vhd:46:12:note: found RAM "memory", width: 32 bits, depth: 4096
+    signal memory : memory_array
+           ^

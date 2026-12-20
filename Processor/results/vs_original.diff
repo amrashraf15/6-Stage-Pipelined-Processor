@@ -1,0 +1,1090 @@
+--- a/assembler/assembler.py
++++ b/assembler/assembler.py
+@@ -23,7 +23,7 @@
+ TWO_OPERANDS = {"MOV", "SWAP", "CMP", "SHR", "SHL", "LDM"}
+ THREE_OPERANDS = {"ADD", "SUB", "AND", "IADD", "LDD", "STD"}
+ TARGET_OPERAND = {"JZ", "JN", "JC", "JMP", "CALL", "INT"}
+-EXTENDED_INSTRUCTIONS = {"SHL", "SHR"}
++SHIFTS = {"SHL", "SHR"}
+ 
+ 
+ def immediate16(operand, *, unsigned=False):
+@@ -66,7 +66,7 @@
+         rd, rs, rt = (REG[register] for register in operands)
+     elif opcode in {"IADD", "SHR", "SHL", "LDM"}:
+         rd = REG[operands[0]]
+-        immediate = immediate16(operands[-1], unsigned=opcode in EXTENDED_INSTRUCTIONS)
++        immediate = immediate16(operands[-1], unsigned=opcode in SHIFTS)
+         if opcode == "IADD":
+             rs = REG[operands[1]]
+         elif opcode in {"SHR", "SHL"}:
+@@ -101,23 +101,18 @@
+                 if not 0 <= address < MEMORY_SIZE:
+                     raise ValueError(".ORG address outside 000–FFF")
+                 continue
+-            opcode = re.split(r"[,\s()]+", line, maxsplit=1)[0].upper()
+-            span = 2 if opcode in EXTENDED_INSTRUCTIONS else 1
+-            for word_index in range(span):
+-                if not 0 <= address < MEMORY_SIZE:
+-                    raise ValueError("program exceeds 4096 words")
+-                if address in words:
+-                    raise ValueError(f"address {address:03X} is already populated")
+-                words[address] = (line_number, line if word_index == 0 else None, span)
+-                address += 1
++            if not 0 <= address < MEMORY_SIZE:
++                raise ValueError("program exceeds 4096 words")
++            if address in words:
++                raise ValueError(f"address {address:03X} is already populated")
++            words[address] = (line_number, line)
++            address += 1
+         except ValueError as error:
+             raise ValueError(f"line {line_number}: {error}") from error
+ 
+     base = max(words, default=-1) + 1 if legacy_data_base else 0
+     image = ["0" * 32] * MEMORY_SIZE
+-    for address, (line_number, line, span) in words.items():
+-        if line is None:
+-            continue
++    for address, (line_number, line) in words.items():
+         try:
+             if line.upper() not in OPCODES and re.fullmatch(r"(?:0x)?[0-9a-f]+", line, re.IGNORECASE):
+                 raw = int(line, 16)
+@@ -125,12 +120,7 @@
+                     raise ValueError("raw word exceeds 32 bits")
+                 image[address] = f"{raw:032b}"
+             else:
+-                encoded = assemble_instruction(line, base)
+-                if span == 2:
+-                    image[address] = encoded[:14] + "0" * 17 + "1"
+-                    image[address + 1] = "0" * 16 + encoded[14:30]
+-                else:
+-                    image[address] = encoded
++                image[address] = assemble_instruction(line, base)
+         except KeyError as error:
+             raise ValueError(f"line {line_number}: invalid register {error.args[0]}") from error
+         except ValueError as error:
+--- a/run_tests.py
++++ b/run_tests.py
+@@ -16,7 +16,7 @@
+ BENCHES = {"core": "core_tb", "interrupt": "interrupt_tb", "irq_shift": "irq_shift_tb"}
+ PROGRAM_CASES = {
+     "demo": ("00000005", ["00000000", "00000005", "0000000A", "00000005"],
+-             "00000026", "0", {0x100: "00000005"}),
++             "00000025", "0", {0x100: "00000005"}),
+     "hazards": ("000000E8", ["00000000", "000000E8", "00000033", "00000073",
+                             "00000074", "00000040", "00000044", "00000055"],
+                 "00000174", "0", {0x602: "00000073", 0x603: "00000073", 0xFFF: "00000074"}),
+@@ -36,9 +36,9 @@
+         "NOP": "00000000", "HLT": "08000000", "SETC": "10000000",
+         "CMP R1, R2": "18280000", "INC R3": "23600004", "OUT R3": "280C0000",
+         "IN R3": "33000000", "NOT R3": "3B600000", "SWAP R3, R5": "43AC0000",
+-        "ADD R3, R1, R2": "4B280000", "SHR R3, 10": "53600001 00000010",
++        "ADD R3, R1, R2": "4B280000", "SHR R3, 10": "53600040",
+         "MOV R3, R5": "5B140000", "IADD R3, R1, -1": "6323FFFC",
+-        "SHL R3, 20": "6B600001 00000020", "SUB R3, R1, R2": "73280000",
++        "SHL R3, 20": "6B600080", "SUB R3, R1, R2": "73280000",
+         "AND R3, R1, R2": "7B280000", "PUSH R3": "880C0000", "POP R3": "93000000",
+         "LDD R3, -1(R1)": "A323FFFC", "STD R3, -1(R1)": "A82FFFFC",
+         "LDM R3, FFFF": "BB03FFFC", "JC 10": "C0000040", "JMP 10": "C8000040",
+@@ -54,7 +54,7 @@
+ 
+     rejected = [
+         ["RESET"], ["ADD"], ["INT 2"], ["JMP -1"], ["SHL R1, -1"], ["POP R8"],
+-        [".ORG FFF", "SHL R1, 1"], ["NOP", ".ORG 0", "HLT"],
++        [".ORG FFF", "SHL R1, 1", "HLT"], ["NOP", ".ORG 0", "HLT"],
+     ]
+     for source in rejected:
+         try:
+@@ -120,7 +120,7 @@
+                          for address, value in memory.items())
+         elif name in ("interrupt", "irq_shift"):
+             pc, ccr, resume = (("00000133", "0", "00000120") if name == "interrupt"
+-                               else ("00000113", "0", "00000104"))
++                               else ("00000113", "0", "00000103"))
+             lines.extend([
+                 tcl_check(base, "stack_pointer", "00000FFF"),
+                 tcl_check(base, "fetch_pc", pc),
+@@ -151,7 +151,7 @@
+             raise ValueError("Straight-line program lost one-instruction-per-cycle throughput")
+         if name == "hazards":
+             expected_redirects = 5 if mode == "true" else 3
+-            expected_cycles = 61 if mode == "true" else 57
++            expected_cycles = 62 if mode == "true" else 58
+             if (cycles, retired, stalls, data_cycles, redirects) != (expected_cycles, 36, 6, 6, expected_redirects):
+                 raise ValueError(f"Hazard counters differ from expected in {mode} mode: "
+                                  f"{cycles} cycles, {retired} retired, {stalls} load stalls, "
+--- a/src/components/alu.vhd
++++ b/src/components/alu.vhd
+@@ -14,55 +14,47 @@
+ end entity;
+ 
+ architecture rtl of alu is
++    subtype word_t is std_logic_vector(N-1 downto 0);
+     signal addend : unsigned(N-1 downto 0);
+-    signal carry_in : unsigned(0 downto 0);
+     signal sum : unsigned(N downto 0);
+-    signal result : std_logic_vector(N-1 downto 0);
++    signal result : word_t;
++    function reverse_bits(x : word_t) return word_t is
++        variable r : word_t;
++    begin
++        for i in x'range loop r(i) := x(N-1-i); end loop;
++        return r;
++    end function;
+ begin
+-    addend <= unsigned(not B) when S = "001" else unsigned(B);
+-    carry_in(0) <= '1' when S = "001" else '0';
+-    sum <= resize(unsigned(A), sum'length) + resize(addend, sum'length) + carry_in;
++    addend <= unsigned(B) when S(0)='0' else unsigned(not B);
++    sum <= ('0' & unsigned(A)) + ('0' & addend) + unsigned'(0 => S(0));
+ 
+-    process (A, B, S, Cin, sum)
+-        variable shift_count : unsigned(N-1 downto 0);
+-        variable amount : natural range 0 to N;
++    process (A,B,S,Cin,sum)
++        variable lane : unsigned(N downto 0);
++        variable x : word_t;
+     begin
+         result <= B;
+         Cout <= Cin;
+         case S is
+             when "000" | "001" =>
+                 result <= std_logic_vector(sum(N-1 downto 0));
+-                Cout <= sum(N) xor S(0); -- SUB and CMP use unsigned borrow.
+-            when "010" =>
+-                result <= A and B;
+-            when "011" =>
+-                result <= not A;
++                Cout <= sum(N) xor S(0);
++            when "010" => result <= A and B;
++            when "011" => result <= not A;
+             when "101" | "110" =>
+-                -- Clamp before converting to an integer. The ISA count can exceed N.
+-                shift_count := unsigned(B);
+-                amount := N;
+-                if shift_count < N then
+-                    amount := to_integer(shift_count);
++                -- One left barrel. Reversal turns a right shift into a left
++                -- shift. The extra high bit returns carry even at count zero.
++                if S(0)='1' then x := reverse_bits(A); else x := A; end if;
++                lane := shift_left(unsigned(Cin & x), to_integer(unsigned(B(4 downto 0))));
++                if unsigned(B(15 downto 5)) /= 0 then
++                    lane := (others=>'0');
++                    if unsigned(B(15 downto 0))=32 then lane(N):=x(0); end if;
+                 end if;
+-                if S = "101" then
+-                    result <= std_logic_vector(shift_right(unsigned(A), amount));
+-                    if shift_count > N then
+-                        Cout <= '0';
+-                    elsif amount > 0 then
+-                        Cout <= A(amount - 1);
+-                    end if;
+-                else
+-                    result <= std_logic_vector(shift_left(unsigned(A), amount));
+-                    if shift_count > N then
+-                        Cout <= '0';
+-                    elsif amount > 0 then
+-                        Cout <= A(N - amount);
+-                    end if;
+-                end if;
++                if S(0)='1' then result <= reverse_bits(std_logic_vector(lane(N-1 downto 0)));
++                else result <= std_logic_vector(lane(N-1 downto 0)); end if;
++                Cout <= lane(N);
+             when others => null;
+         end case;
+     end process;
+-
+     F <= result;
+     negative_flag <= result(N-1);
+     zero_flag <= '1' when result = (result'range => '0') else '0';
+--- a/src/components/register_file.vhd
++++ b/src/components/register_file.vhd
+@@ -7,9 +7,9 @@
+     port(
+         clk, rst : in std_logic;
+         readaddress1, readaddress2 : in std_logic_vector(2 downto 0);
+-        writeaddress1, writeaddress2 : in std_logic_vector(2 downto 0);
+-        wenable1, wenable2 : in std_logic;
+-        writeport1, writeport2 : in std_logic_vector(N-1 downto 0);
++        writeaddress1 : in std_logic_vector(2 downto 0);
++        wenable1 : in std_logic;
++        writeport1 : in std_logic_vector(N-1 downto 0);
+         readport1, readport2 : out std_logic_vector(N-1 downto 0)
+     );
+ end register_file;
+@@ -32,9 +32,6 @@
+                 if wenable1 = '1' and to_integer(unsigned(writeaddress1)) = i then
+                     q_regs(i) <= writeport1;
+                 end if;
+-                if wenable2 = '1' and to_integer(unsigned(writeaddress2)) = i then
+-                    q_regs(i) <= writeport2;
+-                end if;
+             end if;
+         end process;
+     end generate;
+--- a/src/memory/unified_memory.vhd
++++ b/src/memory/unified_memory.vhd
+@@ -12,7 +12,8 @@
+         address : in unsigned(11 downto 0);
+         read_enable, write_enable : in std_logic;
+         write_data : in std_logic_vector(31 downto 0);
+-        read_data : out std_logic_vector(31 downto 0)
++        read_data : out std_logic_vector(31 downto 0);
++        read_address : in unsigned(11 downto 0)
+     );
+ end entity;
+ 
+@@ -50,15 +51,16 @@
+     attribute ram_init_file : string;
+     attribute ram_init_file of memory : signal is "program.mif";
+ begin
+-    -- Data becomes available after the edge that accepts the read address.
+-    -- The shared port accepts at most one access per cycle.
+-    process (clk)
++    -- A single shared synchronous read port and an independent write port.
++    -- The CPU interlocks a fetch collision with an older store.
++    process(clk)
+     begin
+         if rising_edge(clk) then
+-            if write_enable = '1' then
++            if write_enable='1' then
+                 memory(to_integer(address)) <= write_data;
+-            elsif read_enable = '1' then
+-                read_data <= memory(to_integer(address));
++            end if;
++            if read_enable='1' then
++                read_data <= memory(to_integer(read_address));
+             end if;
+         end if;
+     end process;
+--- a/src/processor_top.vhd
++++ b/src/processor_top.vhd
+@@ -19,482 +19,338 @@
+ 
+ architecture rtl of processor is
+     subtype word_t is std_logic_vector(31 downto 0);
++    subtype addr_t is unsigned(11 downto 0);
+     subtype flags_t is std_logic_vector(3 downto 0);
+-    constant ZERO_WORD : word_t := (others => '0');
+-    constant RESET_SP : word_t := x"00000FFF";
+-    constant FLAG_Z : natural := 0;
+-    constant FLAG_N : natural := 1;
+-    constant FLAG_C : natural := 2;
+-
+-    type fetch_tag_t is record
+-        valid : boolean;
+-        pc, sampled_input : word_t;
++    constant ZERO : word_t := (others => '0');
++    type run_state_t is (boot_request, vector_response, running, external_vector, software_vector);
++    signal state : run_state_t := boot_request;
++    signal fetch_pc, next_request, stack_pointer, sp_step, output_value : word_t := ZERO;
++    signal flags, saved_flags, flags_before_alu : flags_t := "0000";
++    signal halted, serial_pending, interrupt_pending, software_index_b : boolean := false;
++    signal interrupt_previous : std_logic := '0';
++    signal interrupt_edge, pipeline_empty, start_interrupt : boolean;
++    signal resume_fetch, completing_return, fetch_request, want_fetch, collision : boolean;
++    signal ram_address, data_address : addr_t;
++    signal ram_read, data_read, ram_write, register_enable_a : std_logic;
++    signal ram_write_data, ram_read_data, instruction : word_t;
++    signal data_access : boolean;
++    signal conditional_in_fetch, update_predictor, actual_taken, dynamic_taken : std_logic;
++
++    -- Save Decode only when a data read would replace a stalled instruction.
++    signal shared_address : addr_t;
++    signal read_request : std_logic;
++    signal held : boolean := false;
++    signal saved_instruction : word_t := ZERO;
++    signal if_valid : boolean := false;
++    signal sampled_input : word_t := ZERO;
++    signal decode_opcode : opcode_t;
++    signal decode_controls : control_t;
++    signal decode_immediate, auxiliary : word_t;
++    signal source_a, source_b : register_t;
++    signal fetch_prediction, load_stall, issue_instruction, issue_serial : boolean;
++    signal branch_taken, redirect, popping, pushing, start_swap : boolean;
++
++    -- One result lane per stage. Only the write controls qualify forwarding.
++    type decode_t is record
++        valid, prediction, tail, vector_index : boolean;
++        opcode : opcode_t;
++        a, b, rd : register_t;
++        aux : word_t;
+     end record;
+-    constant EMPTY_TAG : fetch_tag_t := (false, ZERO_WORD, ZERO_WORD);
+-
+-    type destination_t is record
+-        enabled : boolean;
+-        index : register_t;
++    type packet_t is record
++        valid, write_reg, rd_mem, wr_mem, swap_head : boolean;
++        opcode : opcode_t;
++        rd : register_t;
+         value : word_t;
+     end record;
+-    constant NO_DESTINATION : destination_t := (false, "000", ZERO_WORD);
+-
+-    type decode_stage_t is record
+-        valid, predicted_taken : boolean;
+-        opcode : opcode_t;
+-        control : control_t;
+-        pc, immediate, sampled_input, a, b : word_t;
+-        source_a, source_b, dest_a, dest_b : register_t;
+-    end record;
+-    constant EMPTY_DECODE : decode_stage_t := (
+-        false, false, OP_NOP, decode(OP_NOP), ZERO_WORD, ZERO_WORD,
+-        ZERO_WORD, ZERO_WORD, ZERO_WORD, "000", "000", "000", "000"
+-    );
+-
+-    type execute_stage_t is record
+-        valid, predicted_taken, read_memory, write_memory : boolean;
+-        opcode : opcode_t;
+-        pc, immediate, base, stack_address, store_value : word_t;
+-        first, second : destination_t;
+-    end record;
+-    constant EMPTY_EXECUTE : execute_stage_t := (
+-        false, false, false, false, OP_NOP, ZERO_WORD, ZERO_WORD,
+-        ZERO_WORD, ZERO_WORD, ZERO_WORD, NO_DESTINATION, NO_DESTINATION
+-    );
+-
+-    type writeback_stage_t is record
+-        valid, read_memory : boolean;
+-        opcode : opcode_t;
+-        vector_index : std_logic;
+-        first, second : destination_t;
+-    end record;
+-    constant EMPTY_WRITEBACK : writeback_stage_t := (
+-        false, false, OP_NOP, '0', NO_DESTINATION, NO_DESTINATION
+-    );
+-
+-    type memory_stage_t is record
+-        wb : writeback_stage_t;
+-        write_memory : boolean;
+-        address, store_value : word_t;
+-    end record;
+-    constant EMPTY_MEMORY : memory_stage_t := (EMPTY_WRITEBACK, false, ZERO_WORD, ZERO_WORD);
+-
+-    type run_state_t is (boot_request, vector_response, running, external_vector, software_vector);
+-
+-    signal state : run_state_t := boot_request;
+-    signal fetch_pc : word_t := ZERO_WORD;
+-    signal stack_pointer : word_t := RESET_SP;
+-    signal flags, saved_flags : flags_t := (others => '0');
+-    signal halted, serial_pending : boolean := false;
+-    signal interrupt_previous : std_logic := '0';
+-    signal interrupt_pending : boolean := false;
+-    signal software_index : std_logic := '0';
+-    signal output_value : word_t := ZERO_WORD;
+-
+-    signal if_id_tag, held_tag, decode_tag : fetch_tag_t := EMPTY_TAG;
+-    signal held_instruction, instruction : word_t := ZERO_WORD;
+-    signal id_ex : decode_stage_t := EMPTY_DECODE;
+-    signal ex1_ex2 : execute_stage_t := EMPTY_EXECUTE;
+-    signal ex2_mem : memory_stage_t := EMPTY_MEMORY;
+-    signal mem_wb : writeback_stage_t := EMPTY_WRITEBACK;
+-    signal execute_next : execute_stage_t;
+-    signal memory_next : memory_stage_t;
+-    signal pop_address : word_t;
+-
+-    signal read_register_a, read_register_b : word_t;
+-    signal source_a, source_b : register_t := "000";
+-    signal decode_opcode : opcode_t;
+-    signal decode_controls : control_t;
+-    signal decode_immediate : word_t;
+-    signal register_enable_a, register_enable_b : std_logic;
+-    signal wb_first : destination_t;
+-    signal load_stall, issue_instruction, issue_serial : boolean;
+-    signal needs_extension, extension_request, extension_response : boolean := false;
+-    signal fetch_request, resume_fetch, completing_return : boolean;
+-    signal interrupt_edge, start_interrupt : boolean;
+-    signal pipeline_empty, data_access : boolean;
+-    signal next_request, redirect_address : word_t;
+-    signal branch_taken, redirect, fetch_prediction : boolean;
+-    signal conditional_in_fetch, update_predictor, actual_taken, dynamic_taken : std_logic;
+-
+-    signal operand_a, operand_b, alu_b, alu_result : word_t;
++    constant EMPTY : packet_t := (false,false,false,false,false,OP_NOP,"000",ZERO);
++    signal id_ex : decode_t := (false,false,false,false,OP_NOP,"000","000","000",ZERO);
++    signal ex1_ex2, ex2_mem, mem_wb : packet_t := EMPTY;
++    signal ex_ctrl : control_t;
++    signal ex_pred, ex_vector, mem_vector, wb_vector : boolean := false;
++    signal address_base, address_offset, mem_address : addr_t := (others=>'0');
++    signal read_a, read_b, operand_a, operand_b, alu_b, alu_result, wb_data : word_t;
+     signal alu_z, alu_n, alu_c : std_logic;
+-    signal flags_before_alu : flags_t;
+-    signal ram_address : unsigned(11 downto 0);
+-    signal ram_read, ram_write : std_logic;
+-    signal ram_write_data, ram_read_data : word_t;
+-
+-    function increment(value : word_t) return word_t is
+-    begin
+-        return std_logic_vector(unsigned(value) + 1);
++    signal sel : std_logic_vector(2 downto 0);
++
++    function bypass(idx : register_t; original : word_t;
++                    newest, older, wb : packet_t; wb_value : word_t) return word_t is
++        variable x,y,z : boolean;
++        variable r : word_t;
++    begin
++        x := newest.write_reg and newest.rd=idx;
++        y := older.write_reg and older.rd=idx;
++        z := wb.write_reg and wb.rd=idx;
++        r := (others=>'0');
++        if x then r:=r or newest.value; end if;
++        if not x and y then r:=r or older.value; end if;
++        if not (x or y) and z then r:=r or wb_value; end if;
++        if not (x or y or z) then r:=r or original; end if;
++        return r;
+     end function;
+ 
+-    function bypass(index : register_t; original : word_t;
+-                    first, second : destination_t) return word_t is
+-    begin
+-        if second.enabled and second.index = index then
+-            return second.value;
+-        elsif first.enabled and first.index = index then
+-            return first.value;
+-        end if;
+-        return original;
+-    end function;
+-
+-    function uses_load(decoded : control_t; a, b : register_t;
+-                       load : boolean; dest : register_t) return boolean is
+-    begin
+-        return load and ((decoded.use_a and a = dest) or (decoded.use_b and b = dest));
++    function depends(ctrl : control_t; a,b,d : register_t) return boolean is
++    begin
++        return (ctrl.use_a and a=d) or (ctrl.use_b and b=d);
+     end function;
+ begin
+     output_port <= output_value;
+-    -- Run status only. Keep the processor clock running during HLT.
+-    clk_enable <= '0' when halted and reset = '0' else '1';
+-
++    clk_enable <= '0' when halted and reset='0' else '1';
+     memory : entity work.unified_memory
+         generic map (MEMORY_FILE => MEMORY_FILE)
+-        port map (clk_input, ram_address, ram_read, ram_write, ram_write_data, ram_read_data);
+-
++        port map (clk_input, data_address, read_request, ram_write, ram_write_data,
++                  ram_read_data, shared_address);
++    shared_address <= data_address when data_read='1' else ram_address;
++    read_request <= data_read or ram_read;
++    instruction <= saved_instruction when held else ram_read_data;
+     regfile : entity work.register_file
+-        port map (
+-            clk_input, reset, source_a, source_b, wb_first.index, mem_wb.second.index,
+-            register_enable_a, register_enable_b, wb_first.value, mem_wb.second.value,
+-            read_register_a, read_register_b
+-        );
+-
++        port map (clk_input,reset,id_ex.a,id_ex.b,mem_wb.rd,register_enable_a,
++                  wb_data,read_a,read_b);
+     alu_inst : entity work.alu
+-        port map (operand_a, alu_b, id_ex.control.alu_select, flags_before_alu(FLAG_C),
+-                  alu_result, alu_z, alu_n, alu_c);
++        port map (operand_a,alu_b,sel,flags_before_alu(2),alu_result,alu_z,alu_n,alu_c);
+ 
+     dynamic_predictor : if DYNAMIC_PREDICTION generate
++        conditional_in_fetch <= '1' when if_valid and conditional_branch(decode_opcode) else '0';
++        update_predictor <= '1' when ex1_ex2.valid and conditional_branch(ex1_ex2.opcode) else '0';
++        actual_taken <= '1' when branch_taken else '0';
+         predictor : entity work.branch_predictor
+-            port map (clk_input, reset, conditional_in_fetch,
+-                      update_predictor, actual_taken, dynamic_taken);
++            port map (clk_input,reset,conditional_in_fetch,update_predictor,actual_taken,dynamic_taken);
+     end generate;
+     static_predictor : if not DYNAMIC_PREDICTION generate
+         dynamic_taken <= '0';
+     end generate;
+ 
+-    -- IF/ID: a tag identifies the synchronous response in the RAM output register.
+-    -- One hold register retains either a stalled instruction or a two-word shift header.
+-    decode_tag <= held_tag when held_tag.valid else if_id_tag;
+-    instruction <= held_instruction(31 downto 18) & ram_read_data(15 downto 0) & "00"
+-                   when extension_response else held_instruction when held_tag.valid else
+-                   ram_read_data when if_id_tag.valid else ZERO_WORD;
++    -- Decode. The PC already points at the word following this instruction.
+     decode_opcode <= instruction(31 downto 27);
+     decode_controls <= decode(decode_opcode);
+     source_a <= instruction(23 downto 21);
+     source_b <= instruction(20 downto 18);
+-    decode_immediate <= std_logic_vector(resize(signed(instruction(17 downto 2)), 32))
+-        when decode_opcode = OP_IADD or decode_opcode = OP_LDD or decode_opcode = OP_STD
+-        else std_logic_vector(resize(unsigned(instruction(17 downto 2)), 32));
+-    conditional_in_fetch <= '1' when decode_tag.valid and conditional_branch(decode_opcode) else '0';
+-    fetch_prediction <= decode_opcode = OP_JMP or decode_opcode = OP_CALL or dynamic_taken = '1';
+-
+-    -- A load's value first becomes forwardable in WB. A consumer can enter EX1
+-    -- at the same edge at which the producer's MEM request completes.
+-    needs_extension <= decode_tag.valid and instruction(0) = '1'
+-        and (decode_opcode = OP_SHL or decode_opcode = OP_SHR);
+-    load_stall <= decode_tag.valid and not needs_extension and
+-        (uses_load(decode_controls, source_a, source_b,
+-                   id_ex.valid and id_ex.control.read_memory and id_ex.control.write_first, id_ex.dest_a)
+-         or uses_load(decode_controls, source_a, source_b,
+-                      ex1_ex2.valid and ex1_ex2.read_memory and ex1_ex2.first.enabled, ex1_ex2.first.index));
+-    issue_instruction <= state = running and decode_tag.valid and not needs_extension and not load_stall
+-        and not redirect and not serial_pending and not halted;
++    decode_immediate <= std_logic_vector(resize(signed(instruction(17 downto 2)),32))
++        when decode_opcode=OP_IADD else x"0000" & instruction(17 downto 2);
++    fetch_prediction <= decode_opcode=OP_JMP or decode_opcode=OP_CALL or dynamic_taken='1';
++    auxiliary <= sampled_input when decode_opcode=OP_IN else
++                 fetch_pc when decode_opcode=OP_CALL or decode_opcode=OP_INT or dynamic_taken='1'
++                 else decode_immediate;
++    load_stall <= if_valid and (
++        (id_ex.valid and ex_ctrl.read_memory and ex_ctrl.write_first
++            and depends(decode_controls,source_a,source_b,id_ex.rd)) or
++        (ex1_ex2.rd_mem and ex1_ex2.write_reg
++            and depends(decode_controls,source_a,source_b,ex1_ex2.rd)));
++    issue_instruction <= state=running and if_valid and not load_stall and not redirect
++                         and not serial_pending and not halted;
+     issue_serial <= issue_instruction and serial_instruction(decode_opcode);
+ 
+-    -- The RAM read result and MEM/WB controls are registered at the same edge.
+-    wb_first <= (mem_wb.first.enabled, mem_wb.first.index, ram_read_data)
+-        when mem_wb.read_memory and mem_wb.first.enabled else mem_wb.first;
+-    register_enable_a <= '1' when mem_wb.valid and wb_first.enabled and not halted else '0';
+-    register_enable_b <= '1' when mem_wb.valid and mem_wb.second.enabled and not halted else '0';
+-
+-    -- EX1: newest eligible producer wins. Decode separately bypasses the value
+-    -- that writes the register file on the very edge when ID/EX samples operands.
+-    operand_a <= bypass(id_ex.source_a,
+-        bypass(id_ex.source_a, bypass(id_ex.source_a, id_ex.a, wb_first, mem_wb.second),
+-               ex2_mem.wb.first, ex2_mem.wb.second), ex1_ex2.first, ex1_ex2.second);
+-    operand_b <= bypass(id_ex.source_b,
+-        bypass(id_ex.source_b, bypass(id_ex.source_b, id_ex.b, wb_first, mem_wb.second),
+-               ex2_mem.wb.first, ex2_mem.wb.second), ex1_ex2.first, ex1_ex2.second);
+-    alu_b <= id_ex.immediate when id_ex.control.immediate_b else operand_b;
+-
+-    -- EX2 resolves branches against flags left by older instructions.
++    -- EX1 uses registered selectors. A write on the ID/EX edge is already
++    -- visible at the asynchronous read ports. No extra Decode bypass is needed.
++    ex_ctrl <= decode(id_ex.opcode);
++    wb_data <= ram_read_data when mem_wb.rd_mem else mem_wb.value;
++    register_enable_a <= '1' when mem_wb.write_reg and not halted else '0';
++    operand_a <= bypass(id_ex.a,read_a,ex1_ex2,ex2_mem,mem_wb,wb_data);
++    operand_b <= bypass(id_ex.b,read_b,ex1_ex2,ex2_mem,mem_wb,wb_data);
++    alu_b <= operand_b when ex_ctrl.use_b and not id_ex.tail else id_ex.aux;
++    sel <= ex_ctrl.alu_select;
++    start_swap <= id_ex.valid and ex_ctrl.write_second and not id_ex.tail and not redirect;
++
++    -- Stack arithmetic is shared between +/-1 and IRQ entry.
++    popping <= id_ex.opcode=OP_POP or id_ex.opcode=OP_RTI or id_ex.opcode=OP_RET;
++    pushing <= id_ex.opcode=OP_PUSH or id_ex.opcode=OP_CALL or id_ex.opcode=OP_INT;
++    process(stack_pointer,popping,start_interrupt)
++        variable delta : unsigned(31 downto 0);
++    begin
++        delta := (others=>'1');
++        if popping and not start_interrupt then delta := to_unsigned(1,32); end if;
++        sp_step <= std_logic_vector(unsigned(stack_pointer)+delta);
++    end process;
++
++    -- EX2 resolves conditional branches. The alternate PC travelled on the
++    -- result lane. Unconditional targets were already selected at fetch.
+     branch_taken <= ex1_ex2.valid and (
+-        ex1_ex2.opcode = OP_JMP or ex1_ex2.opcode = OP_CALL
+-        or (ex1_ex2.opcode = OP_JZ and flags(FLAG_Z) = '1')
+-        or (ex1_ex2.opcode = OP_JN and flags(FLAG_N) = '1')
+-        or (ex1_ex2.opcode = OP_JC and flags(FLAG_C) = '1'));
+-    redirect <= ex1_ex2.valid and
+-        (conditional_branch(ex1_ex2.opcode) or ex1_ex2.opcode = OP_JMP or ex1_ex2.opcode = OP_CALL)
+-        and (branch_taken /= ex1_ex2.predicted_taken);
+-    redirect_address <= ex1_ex2.immediate when branch_taken else increment(ex1_ex2.pc);
+-    update_predictor <= '1' when ex1_ex2.valid and conditional_branch(ex1_ex2.opcode) else '0';
+-    actual_taken <= '1' when branch_taken else '0';
+-
+-    process (flags, branch_taken, ex1_ex2.opcode)
+-        variable next_flags : flags_t;
+-    begin
+-        next_flags := flags;
++        (ex1_ex2.opcode=OP_JZ and flags(0)='1') or
++        (ex1_ex2.opcode=OP_JN and flags(1)='1') or
++        (ex1_ex2.opcode=OP_JC and flags(2)='1'));
++    redirect <= ex1_ex2.valid and conditional_branch(ex1_ex2.opcode)
++                and (branch_taken /= ex_pred);
++    process(flags,branch_taken,ex1_ex2)
++        variable f : flags_t;
++    begin
++        f := flags;
+         if branch_taken then
+             case ex1_ex2.opcode is
+-                when OP_JZ => next_flags(FLAG_Z) := '0';
+-                when OP_JN => next_flags(FLAG_N) := '0';
+-                when OP_JC => next_flags(FLAG_C) := '0';
++                when OP_JZ => f(0) := '0';
++                when OP_JN => f(1) := '0';
++                when OP_JC => f(2) := '0';
+                 when others => null;
+             end case;
+         end if;
+-        flags_before_alu <= next_flags;
++        flags_before_alu <= f;
+     end process;
+ 
+-    next_request <= ram_read_data when resume_fetch else
+-                    redirect_address when redirect else
+-                    decode_immediate when issue_instruction and fetch_prediction else fetch_pc;
+-    data_access <= ex2_mem.wb.valid and (ex2_mem.wb.read_memory or ex2_mem.write_memory);
+-    interrupt_edge <= interrupt = '1' and interrupt_previous = '0';
+-    pipeline_empty <= not (if_id_tag.valid or held_tag.valid or id_ex.valid
+-                           or ex1_ex2.valid or ex2_mem.wb.valid or mem_wb.valid);
+-    start_interrupt <= state = running and not halted and not serial_pending
+-        and interrupt_pending and pipeline_empty;
+-    -- A stall belonging to the flushed path cannot delay a corrected request.
+-    fetch_request <= state = running and not halted and not data_access
+-        and (redirect or not load_stall)
+-        and ((not interrupt_pending and not interrupt_edge) or (needs_extension and not redirect))
+-        and not issue_serial
+-        and (not serial_pending or redirect);
+-    extension_request <= fetch_request and needs_extension and not redirect;
+-
+-    -- RAM Q already holds the new PC during vector response or return WB.
+-    -- Submit the first instruction read on that edge when no IRQ is waiting.
+-    completing_return <= state = running and mem_wb.valid
+-        and (mem_wb.opcode = OP_RET or mem_wb.opcode = OP_RTI);
+-    resume_fetch <= (state = vector_response or completing_return)
+-        and not interrupt_pending and not interrupt_edge;
+-
+-    -- Shared port priority: boot/vector accesses, interrupt push, MEM, then Fetch.
+-    ram_port : process (reset, halted, state, software_index, start_interrupt,
+-                        stack_pointer, fetch_pc, data_access, ex2_mem, fetch_request,
+-                        resume_fetch, next_request)
+-    begin
+-        ram_address <= (others => '0');
+-        ram_read <= '0';
++    interrupt_edge <= interrupt='1' and interrupt_previous='0';
++    pipeline_empty <= not (if_valid or id_ex.valid or ex1_ex2.valid or ex2_mem.valid or mem_wb.valid);
++    start_interrupt <= state=running and not halted and not serial_pending
++                       and interrupt_pending and pipeline_empty;
++    completing_return <= state=running and mem_wb.valid and
++                         (mem_wb.opcode=OP_RET or mem_wb.opcode=OP_RTI);
++    data_access <= ex2_mem.rd_mem or ex2_mem.wr_mem;
++    data_port : process(state,reset,halted,start_interrupt,stack_pointer,fetch_pc,
++                        ex2_mem,mem_address,software_index_b)
++    begin
++        data_read <= '0';
+         ram_write <= '0';
+-        ram_write_data <= ZERO_WORD;
+-        if reset = '0' and not halted then
++        data_address <= mem_address;
++        ram_write_data <= ex2_mem.value;
++        if reset='0' and not halted then
+             case state is
+-                when boot_request =>
+-                    ram_read <= '1';
+-                when external_vector =>
+-                    ram_read <= '1';
+-                    ram_address <= to_unsigned(1, ram_address'length);
+-                when software_vector =>
+-                    ram_read <= '1';
+-                    ram_address <= to_unsigned(2, ram_address'length);
+-                    ram_address(0) <= software_index;
++                when boot_request | external_vector | software_vector =>
++                    data_read <= '1';
++                    data_address <= (others=>'0');
++                    if state=external_vector then data_address(0)<='1'; end if;
++                    if state=software_vector then
++                        data_address(1)<='1';
++                        if software_index_b then data_address(0)<='1'; end if;
++                    end if;
+                 when running =>
+                     if start_interrupt then
+                         ram_write <= '1';
+-                        ram_address <= unsigned(stack_pointer(11 downto 0));
++                        data_address <= unsigned(stack_pointer(11 downto 0));
+                         ram_write_data <= fetch_pc;
+-                    elsif data_access then
+-                        if ex2_mem.wb.read_memory then
+-                            ram_read <= '1';
+-                        else
+-                            ram_write <= '1';
+-                        end if;
+-                        ram_address <= unsigned(ex2_mem.address(11 downto 0));
+-                        ram_write_data <= ex2_mem.store_value;
+-                    elsif fetch_request or resume_fetch then
+-                        ram_read <= '1';
+-                        ram_address <= unsigned(next_request(11 downto 0));
++                    elsif ex2_mem.rd_mem then data_read <= '1';
++                    elsif ex2_mem.wr_mem then ram_write <= '1';
+                     end if;
+-                when vector_response =>
+-                    if resume_fetch then
+-                        ram_read <= '1';
+-                        ram_address <= unsigned(next_request(11 downto 0));
+-                    end if;
++                when others => null;
+             end case;
+         end if;
+     end process;
+ 
+-    -- EX1 produces destination packets, effective-address inputs and store data.
+-    -- Invalid and wrong-path instructions are converted into bubbles here.
+-    pop_address <= increment(stack_pointer);
+-    execute_one : process (id_ex, redirect, operand_a, operand_b, alu_result,
+-                           stack_pointer, pop_address)
+-        variable result : execute_stage_t;
+-    begin
+-        result := EMPTY_EXECUTE;
+-        if id_ex.valid and not redirect then
+-            result := (
+-                valid => true, predicted_taken => id_ex.predicted_taken,
+-                read_memory => id_ex.control.read_memory, write_memory => id_ex.control.write_memory,
+-                opcode => id_ex.opcode, pc => id_ex.pc, immediate => id_ex.immediate,
+-                base => operand_a, stack_address => stack_pointer, store_value => operand_b,
+-                first => (id_ex.control.write_first, id_ex.dest_a, alu_result),
+-                second => NO_DESTINATION
+-            );
+-            case id_ex.opcode is
+-                when OP_IN =>
+-                    result.first.value := id_ex.sampled_input;
+-                when OP_OUT =>
+-                    result.first.value := operand_b;
+-                when OP_SWAP =>
+-                    result.first.value := operand_a;
+-                    result.second := (id_ex.control.write_second, id_ex.dest_b, operand_b);
+-                when OP_CALL | OP_INT =>
+-                    result.store_value := increment(id_ex.pc);
+-                when OP_POP | OP_RET | OP_RTI =>
+-                    result.stack_address := pop_address;
+-                when others => null;
+-            end case;
+-        end if;
+-        execute_next <= result;
+-    end process;
+-
+-    -- EX2 resolves branches above and selects the address carried into MEM.
+-    execute_two : process (ex1_ex2)
+-        variable result : memory_stage_t;
+-    begin
+-        result := EMPTY_MEMORY;
+-        if ex1_ex2.valid then
+-            result.wb := (true, ex1_ex2.read_memory, ex1_ex2.opcode,
+-                          ex1_ex2.immediate(0), ex1_ex2.first, ex1_ex2.second);
+-            result.write_memory := ex1_ex2.write_memory;
+-            result.store_value := ex1_ex2.store_value;
+-            result.address := ex1_ex2.stack_address;
+-            if ex1_ex2.opcode = OP_LDD or ex1_ex2.opcode = OP_STD then
+-                result.address := std_logic_vector(unsigned(ex1_ex2.base) + unsigned(ex1_ex2.immediate));
+-            end if;
+-        end if;
+-        memory_next <= result;
+-    end process;
+-
+-    advance_pipeline : process (clk_input)
++    next_request <= ram_read_data when state=vector_response or completing_return else
++                    ex1_ex2.value when redirect else
++                    decode_immediate when issue_instruction and fetch_prediction else fetch_pc;
++    ram_address <= unsigned(next_request(11 downto 0));
++    collision <= ram_write='1' and ram_address=data_address;
++    want_fetch <= reset='0' and not halted and not interrupt_edge and not interrupt_pending;
++    resume_fetch <= want_fetch and (state=vector_response or completing_return);
++    fetch_request <= want_fetch and state=running and not collision and data_read='0' and
++        (redirect or (not serial_pending and not issue_serial and not load_stall and
++                      not (issue_instruction and decode_opcode=OP_SWAP)));
++    ram_read <= '1' when fetch_request or resume_fetch else '0';
++
++    process(clk_input)
+     begin
+         if rising_edge(clk_input) then
+-            if reset = '1' then
++            if reset='1' then
+                 state <= boot_request;
+-                fetch_pc <= ZERO_WORD;
+-                stack_pointer <= RESET_SP;
+-                flags <= (others => '0');
+-                saved_flags <= (others => '0');
++                fetch_pc <= ZERO;
++                stack_pointer <= x"00000FFF";
++                flags <= "0000";
++                saved_flags <= "0000";
++                output_value <= ZERO;
++                interrupt_pending <= false;
++                interrupt_previous <= '0';
++                serial_pending <= false;
+                 halted <= false;
+-                serial_pending <= false;
+-                interrupt_previous <= '0';
+-                interrupt_pending <= false;
+-                software_index <= '0';
+-                output_value <= ZERO_WORD;
+-                if_id_tag <= EMPTY_TAG;
+-                held_tag <= EMPTY_TAG;
+-                held_instruction <= ZERO_WORD;
+-                extension_response <= false;
+-                id_ex <= EMPTY_DECODE;
+-                ex1_ex2 <= EMPTY_EXECUTE;
+-                ex2_mem <= EMPTY_MEMORY;
+-                mem_wb <= EMPTY_WRITEBACK;
++                if_valid <= false;
++                held <= false;
++                id_ex.valid <= false;
++                ex1_ex2 <= EMPTY;
++                ex2_mem <= EMPTY;
++                mem_wb <= EMPTY;
+             elsif not halted then
+                 interrupt_previous <= interrupt;
+-                if interrupt_edge then
+-                    interrupt_pending <= true;
++                if interrupt_edge then interrupt_pending <= true; end if;
++                if redirect or not load_stall then
++                    held <= false;
++                elsif data_read='1' and not held then
++                    saved_instruction <= ram_read_data;
++                    held <= true;
+                 end if;
++                if ram_read='1' then
++                    fetch_pc <= std_logic_vector(unsigned(next_request)+1);
++                    sampled_input <= input_port;
++                    if_valid <= true;
++                elsif redirect or (issue_instruction and fetch_prediction) or
++                      completing_return or state=vector_response then
++                    fetch_pc <= next_request;
++                    if_valid <= false;
++                elsif not load_stall then
++                    if_valid <= false;
++                end if;
+ 
+                 case state is
+-                    when boot_request | external_vector | software_vector =>
+-                        state <= vector_response;
+-                    when vector_response =>
+-                        state <= running;
++                    when boot_request | external_vector | software_vector => state <= vector_response;
++                    when vector_response => state <= running;
+                     when running =>
+-                        extension_response <= extension_request;
+-
+-                        if redirect or issue_instruction then
+-                            held_tag <= EMPTY_TAG;
+-                        elsif (load_stall or needs_extension) and (if_id_tag.valid or extension_response) then
+-                            held_tag <= decode_tag;
+-                            held_instruction <= instruction;
+-                        end if;
+-
+-                        id_ex <= EMPTY_DECODE;
+-                        if issue_instruction then
+-                            id_ex <= (
+-                                true, fetch_prediction, decode_opcode, decode_controls,
+-                                decode_tag.pc, decode_immediate, decode_tag.sampled_input,
+-                                bypass(source_a, read_register_a, wb_first, mem_wb.second),
+-                                bypass(source_b, read_register_b, wb_first, mem_wb.second),
+-                                source_a, source_b, instruction(26 downto 24), source_a
+-                            );
+-                        end if;
+-                        if redirect then
+-                            serial_pending <= false;
+-                        elsif issue_serial then
+-                            serial_pending <= true;
+-                        end if;
+-
+-                        -- An older branch's flag clear is visible to the younger ALU.
++                        -- SWAP writes old B to Ra, then old A to Rd. Its second
++                        -- beat owns the otherwise empty slot and retires once.
++                        id_ex.valid <= issue_instruction or start_swap;
++                        id_ex.tail <= start_swap;
++                        if start_swap then
++                            id_ex.aux <= operand_a;
++                        elsif issue_instruction then
++                            id_ex.opcode <= decode_opcode;
++                            id_ex.a <= source_a;
++                            id_ex.b <= source_b;
++                            id_ex.rd <= instruction(26 downto 24);
++                            id_ex.aux <= auxiliary;
++                            id_ex.prediction <= fetch_prediction;
++                            id_ex.vector_index <= instruction(2)='1';
++                        end if;
++                        if redirect then serial_pending <= false;
++                        elsif issue_serial then serial_pending <= true;
++                        end if;
++
++                        ex1_ex2.valid <= id_ex.valid and not redirect;
++                        ex1_ex2.write_reg <= id_ex.valid and not redirect and ex_ctrl.write_first;
++                        ex1_ex2.rd_mem <= id_ex.valid and not redirect and ex_ctrl.read_memory;
++                        ex1_ex2.wr_mem <= id_ex.valid and not redirect and ex_ctrl.write_memory;
++                        ex1_ex2.opcode <= id_ex.opcode;
++                        ex1_ex2.value <= alu_result;
++                        ex1_ex2.swap_head <= start_swap;
++                        if start_swap then ex1_ex2.rd <= id_ex.a; else ex1_ex2.rd <= id_ex.rd; end if;
++                        ex_pred <= id_ex.prediction;
++                        ex_vector <= id_ex.vector_index;
++                        address_offset <= (others=>'0');
++                        if id_ex.opcode=OP_LDD or id_ex.opcode=OP_STD then
++                            address_base <= unsigned(operand_a(11 downto 0));
++                            address_offset <= unsigned(id_ex.aux(11 downto 0));
++                        elsif popping then address_base <= unsigned(sp_step(11 downto 0));
++                        else address_base <= unsigned(stack_pointer(11 downto 0));
++                        end if;
+                         flags <= flags_before_alu;
+-                        if execute_next.valid then
+-                            if id_ex.control.update_flags then
+-                                flags <= '0' & alu_c & alu_n & alu_z;
+-                            elsif id_ex.opcode = OP_SETC then
+-                                flags(FLAG_C) <= '1';
+-                            end if;
+-                            case id_ex.opcode is
+-                                when OP_PUSH | OP_CALL | OP_INT =>
+-                                    stack_pointer <= std_logic_vector(unsigned(stack_pointer) - 1);
+-                                when OP_POP | OP_RET | OP_RTI =>
+-                                    stack_pointer <= pop_address;
++                        if id_ex.valid and not redirect then
++                            if ex_ctrl.update_flags then flags <= '0' & alu_c & alu_n & alu_z;
++                            elsif id_ex.opcode=OP_SETC then flags(2)<='1'; end if;
++                            if pushing or popping then stack_pointer <= sp_step; end if;
++                        end if;
++                        ex2_mem <= ex1_ex2;
++                        mem_address <= address_base + address_offset;
++                        mem_vector <= ex_vector;
++                        mem_wb <= ex2_mem;
++                        wb_vector <= mem_vector;
++                        if mem_wb.valid then
++                            case mem_wb.opcode is
++                                when OP_OUT => output_value <= mem_wb.value;
++                                when OP_RET | OP_RTI =>
++                                    serial_pending <= false;
++                                    if mem_wb.opcode=OP_RTI then flags <= saved_flags; end if;
++                                when OP_INT =>
++                                    saved_flags <= flags;
++                                    software_index_b <= wb_vector;
++                                    serial_pending <= false;
++                                    state <= software_vector;
++                                when OP_HLT => halted <= true;
+                                 when others => null;
+                             end case;
+                         end if;
+-                        ex1_ex2 <= execute_next;
+-                        ex2_mem <= memory_next;
+-                        mem_wb <= ex2_mem.wb;
+-
+-                        if mem_wb.valid then
+-                            case mem_wb.opcode is
+-                                when OP_OUT =>
+-                                    output_value <= mem_wb.first.value;
+-                                when OP_RET | OP_RTI =>
+-                                    serial_pending <= false;
+-                                    if mem_wb.opcode = OP_RTI then
+-                                        flags <= saved_flags;
+-                                    end if;
+-                                when OP_INT =>
+-                                    saved_flags <= flags;
+-                                    software_index <= mem_wb.vector_index;
+-                                    serial_pending <= false;
+-                                    state <= software_vector;
+-                                when OP_HLT =>
+-                                    halted <= true;
+-                                when others => null;
+-                            end case;
+-                        end if;
+-
+                         if start_interrupt then
+                             saved_flags <= flags;
+-                            stack_pointer <= std_logic_vector(unsigned(stack_pointer) - 1);
++                            stack_pointer <= sp_step;
+                             interrupt_pending <= interrupt_edge;
+                             state <= external_vector;
+                         end if;
+                 end case;
+-
+-                -- Tag only accepted instruction reads. An extension has its own tag.
+-                if_id_tag <= EMPTY_TAG;
+-                if (fetch_request or resume_fetch) and not extension_request then
+-                    if_id_tag <= (true, next_request, input_port);
+-                end if;
+-                if fetch_request or resume_fetch then
+-                    fetch_pc <= increment(next_request);
+-                elsif state = vector_response or completing_return then
+-                    fetch_pc <= ram_read_data;
+-                elsif state = running and (redirect or (issue_instruction and fetch_prediction)) then
+-                    -- Keep the resolved/predicted request pending while RAM is busy.
+-                    fetch_pc <= next_request;
+-                end if;
+             end if;
+         end if;
+     end process;
+-
+     -- synthesis translate_off
+     measure_execution : if REPORT_PERFORMANCE generate
+         process (clk_input)
+@@ -517,7 +373,7 @@
+                     if issue_instruction and decode_opcode = OP_HLT then
+                         halt_cycle := request_cycle;
+                     end if;
+-                    if (fetch_request or resume_fetch) and not extension_request then
++                    if (fetch_request or resume_fetch) then
+                         request_cycle := integer(cycles) - 1;
+                     end if;
+                     cycles := cycles + 1;
+@@ -530,7 +386,7 @@
+                         if data_access then
+                             port_conflicts := port_conflicts + 1;
+                         end if;
+-                        if mem_wb.valid then
++                        if mem_wb.valid and not mem_wb.swap_head then
+                             retired := retired + 1;
+                             if mem_wb.opcode = OP_HLT then
+                                 if retired > 1 then
+--- a/ta/probe.vhd.inc
++++ b/ta/probe.vhd.inc
+@@ -13,14 +13,14 @@
+             elsif not halted then
+                 if issue_instruction and decode_opcode = OP_HLT then
+                     halt_fetch := last_fetch;
+-                    halt_pc := decode_tag.pc;
++                    halt_pc := std_logic_vector(unsigned(fetch_pc)-1);
+                 end if;
+-                if (fetch_request or resume_fetch) and not extension_request then
++                if (fetch_request or resume_fetch) then
+                     last_fetch := edge - 1;
+                     assert ram_read='1' and ram_address=unsigned(next_request(11 downto 0))
+                         report "Invalid fetch" severity failure;
+                 end if;
+-                if mem_wb.valid then
++                if mem_wb.valid and not mem_wb.swap_head then
+                     if mem_wb.opcode = OP_HLT then
+                         report "TA_HALT " & to_hstring(halt_pc) & " " & integer'image(halt_fetch)
+                             & " " & integer'image(count) & " " & to_hstring(flags)
+@@ -28,13 +28,13 @@
+                     else
+                         count := count + 1;
+                         if mem_wb.opcode = OP_OUT then
+-                            report "TA_OUT " & to_hstring(mem_wb.first.value);
++                            report "TA_OUT " & to_hstring(mem_wb.value);
+                         end if;
+                     end if;
+                 end if;
+                 edge := edge + 1;
+             else
+-                assert ram_write='0' and ram_read='0' and register_enable_a='0' and register_enable_b='0'
++                assert ram_write='0' and ram_read='0' and register_enable_a='0'
+                     report "Access during HLT" severity failure;
+             end if;
+         end if;
+--- a/testbench/irq_shift_tb.vhd
++++ b/testbench/irq_shift_tb.vhd
+@@ -40,7 +40,7 @@
+             wait until falling_edge(clk);
+         end loop;
+         interrupt <= '1';
+-        expect_output(x"00000104"); -- Resume PC must skip the extension word.
++        expect_output(x"00000103"); -- Resume PC must follow the one-word shift.
+         interrupt <= '0';
+         expect_output(x"00000003");
+         expect_output(x"0000600D"); -- JC proves RTI restored carry and the branch consumed it.
+--- a/testbench/memory_tb.vhd
++++ b/testbench/memory_tb.vhd
+@@ -15,7 +15,7 @@
+     clk <= not clk after 5 ns;
+     dut : entity work.unified_memory
+         generic map (MEMORY_FILE => "testbench/programs/core.mem")
+-        port map (clk, address, read_enable, write_enable, write_data, read_data);
++        port map (clk, address, read_enable, write_enable, write_data, read_data, address);
+ 
+     process
+     begin
+--- a/testbench/programs/irq_shift.asm
++++ b/testbench/programs/irq_shift.asm
+@@ -1,4 +1,4 @@
+-# IRQ arrives while Fetch still needs the second word of SHL.
++# IRQ while the one-word shift is in flight.
+ .ORG 0
+ 100
+ 200
