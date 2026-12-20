@@ -40,10 +40,10 @@ These results are verified in ModelSim-Altera 20.1 (matching GHDL 5.0.1 on `C01`
 |---|---:|---:|---:|---:|---:|
 | Previously verified source (Quartus) | 1,149 | 1,070 | 131,072 | 16 / 0 | 0 / 0 |
 | DualRead `processor_static` (original Phase 2 baseline) | 713 | 651 (601) | 131,072 | 16 / 0 | 0 / 0 |
-| **DualRead `processor_static` (current, Quartus 20.1.1)** | **595** | **581 (556)** | **131,072** | **16 / 0** | **0 / 0** |
-| **DualRead `processor_dynamic` (current, Quartus 20.1.1)** | **596** | **580 (560)** | **131,072** | **16 / 0** | **0 / 0** |
+| **DualRead `processor_static` (current, Quartus 20.1.1)** | **572** | **577 (556)** | **131,072** | **16 / 0** | **0 / 0** |
+| **DualRead `processor_dynamic` (current, Quartus 20.1.1)** | **584** | **577 (560)** | **131,072** | **16 / 0** | **0 / 0** |
 
-Quartus Prime Lite 20.1.1 confirmed that `DualRead` infers a single True Dual Port M10K RAM (`131,072` bits, `16` M10K blocks, `0` MLABs, initialized from `program.mif`) rather than duplicating storage as earlier Yosys estimates suggested, while keeping all eight 32-bit GPRs (`256` FFs) in flip-flops and retaining full 32-bit `PC`/`SP`, single-cycle bidirectional barrel shifts, EX2 branch/address resolution, and WB register-file/OUT commits with zero asynchronous-clear registers and zero latches. Both `processor_static.sof` and `processor_dynamic.sof` compile cleanly with default QSF settings.
+Quartus Prime Lite 20.1.1 confirmed that `DualRead` infers a single True Dual Port M10K RAM (`131,072` bits, `16` M10K blocks, `0` MLABs, initialized from `program.mif`) rather than duplicating storage as earlier Yosys estimates suggested, while keeping all eight 32-bit GPRs (`256` FFs) in flip-flops and retaining full 32-bit `PC`/`SP` in RTL/waveforms (`SP[31:12]` is naturally trimmed by synthesis as lost-fanout because RAM is 12-bit addressed), single-cycle bidirectional barrel shifts, EX2 branch/address resolution, ID→EX1 `IN.PORT` capture, and WB register-file/OUT commits with zero asynchronous-clear registers and zero latches. Both `processor_static.sof` and `processor_dynamic.sof` compile cleanly with default QSF settings (`processor_static.qsf` has zero non-default global settings). Note: recompile both revisions in **Quartus Prime Lite 16.1.0 Build 196** on the grading machine to generate the official 16.1 Flow Summary screenshots and `.sof` files.
 
 ## Timing and hardware
 

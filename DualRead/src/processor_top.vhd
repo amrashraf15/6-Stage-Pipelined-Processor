@@ -45,9 +45,10 @@ architecture rtl of processor is
     constant ACT_INT0 : act_t := "110";
     constant ACT_INT1 : act_t := "111";
 
-    constant EX_JZ : ex_act_t := "1000";
-    constant EX_JN : ex_act_t := "1001";
-    constant EX_JC : ex_act_t := "1010";
+    -- Align bits 1..0 directly with OP_JC ("11000"), OP_JZ ("11010"), OP_JN ("11011").
+    constant EX_JC : ex_act_t := "1000";
+    constant EX_JZ : ex_act_t := "1010";
+    constant EX_JN : ex_act_t := "1011";
 
     signal state : state_t := ST_BOOT;
 
@@ -113,10 +114,15 @@ architecture rtl of processor is
 
     signal address_base, address_offset, mem_address : addr_t := (others => '0');
     signal ex_ctrl : control_t;
-    signal read_a, read_b, operand_a, operand_b, alu_b, alu_result, wb_data : word_t;
+    signal read_a, read_b, operand_a, alu_b, alu_result, wb_data : word_t;
     signal sel_a, sel_b, pc_sel, aux_sel : std_logic_vector(1 downto 0);
     signal alu_z, alu_n, alu_c : std_logic;
     signal sel : std_logic_vector(2 downto 0);
+
+    -- Preserve clean 5-LUT/6-LUT mux boundaries so Quartus does not duplicate
+    -- operand muxes across the ALU entity port boundary.
+    attribute keep : boolean;
+    attribute keep of operand_a, alu_b : signal is true;
 
     function depends(ctrl : control_t; a, b, d : register_t) return boolean is
     begin
@@ -207,29 +213,27 @@ begin
     wb_data <= ram_read_data when wb_rd_mem else wb_value;
     register_enable_a <= '1' when wb_write_reg and not halted else '0';
 
-    -- EX1: 2-bit binary selects map 4:1 forwarding (EX2 > MEM > WB > RegFile) cleanly.
+    -- EX1: 3:1 forwarding (EX2 > MEM > RegFile with internal WB write-through bypass).
     ex_ctrl <= decode(id_ex.opcode);
-    sel_a <= "11" when ex1_write_reg and ex1_rd = id_ex.a else
-             "10" when ex2_write_reg and ex2_rd = id_ex.a else
-             "01" when wb_write_reg  and wb_rd  = id_ex.a else
+    sel_a <= "10" when ex1_write_reg and ex1_rd = id_ex.a else
+             "01" when ex2_write_reg and ex2_rd = id_ex.a else
              "00";
     with sel_a select operand_a <=
-        ex1_value when "11",
-        ex2_value when "10",
-        wb_data   when "01",
+        ex1_value when "10",
+        ex2_value when "01",
         read_a    when others;
 
     -- On SWAP beat 2 (id_ex.tail), id_ex.b holds Ra and ex1 holds beat 1 (masked out).
-    sel_b <= "11" when (not id_ex.tail) and ex1_write_reg and ex1_rd = id_ex.b else
+    -- Single 4:1 mux selects {id_ex.aux, ex1_value, ex2_value, read_b(with WB bypass)}.
+    sel_b <= "00" when not ex_ctrl.use_b else
+             "11" when (not id_ex.tail) and ex1_write_reg and ex1_rd = id_ex.b else
              "10" when ex2_write_reg and ex2_rd = id_ex.b else
-             "01" when wb_write_reg  and wb_rd  = id_ex.b else
-             "00";
-    with sel_b select operand_b <=
+             "01";
+    with sel_b select alu_b <=
+        id_ex.aux when "00",
         ex1_value when "11",
         ex2_value when "10",
-        wb_data   when "01",
         read_b    when others;
-    alu_b <= operand_b when ex_ctrl.use_b else id_ex.aux;
     sel <= ex_ctrl.alu_select;
     start_swap <= id_ex.valid and ex_ctrl.write_second and not id_ex.tail and not redirect;
     -- synthesis translate_off
@@ -393,7 +397,7 @@ begin
 
                 if wb_valid then
                     if wb_act = ACT_OUT then
-                        output_value <= wb_value;
+                        output_value <= wb_data;
                     elsif wb_act = ACT_RET or wb_act = ACT_RTI then
                         serial_pending <= false;
                         if wb_act = ACT_RTI then flags <= saved_flags; end if;
@@ -431,9 +435,9 @@ begin
                 end if;
                 id_ex.prediction <= (dynamic_taken = '1');
             end if;
-            if start_interrupt or issue_instruction then
-                id_ex.aux <= auxiliary;
-            end if;
+            -- id_ex.aux is consumed only on the immediately following valid EX1 beat
+            -- (SWAP beat 2 uses id_ex.b and read_b/forwarding, never id_ex.aux).
+            id_ex.aux <= auxiliary;
 
             -- IN.PORT was captured into id_ex.aux on ID->EX1 and passes through ALU.
             ex1_value <= alu_result;
